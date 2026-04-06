@@ -169,6 +169,77 @@ def init_keyboard_listener():
     return listener, events
 
 
+def ask_episode_success(events: dict) -> str | None:
+    """
+    Asks the user to confirm whether the recorded episode was successful.
+
+    This function waits for the user to press a key to indicate the result of the episode:
+    - 'y' or 'Y': Success
+    - 'n' or 'N': Failure
+    - 'u' or 'U': Undefined/Unknown
+
+    In headless environments, this function returns None without prompting.
+
+    Args:
+        events: The events dictionary from init_keyboard_listener, used to check for exit signals.
+
+    Returns:
+        'success' if user pressed y/Y
+        'failure' if user pressed n/N
+        'undefined' if user pressed u/U
+        None if in headless environment or interrupted
+    """
+    if is_headless():
+        logging.warning("Headless environment: skipping episode success confirmation.")
+        return None
+
+    from pynput import keyboard
+
+    result = {"value": None, "done": False}
+
+    def on_press(key):
+        try:
+            if hasattr(key, "char") and key.char is not None:
+                char = key.char.lower()
+                if char == "y":
+                    result["value"] = "success"
+                    result["done"] = True
+                    return False  # Stop listener
+                elif char == "n":
+                    result["value"] = "failure"
+                    result["done"] = True
+                    return False
+                elif char == "u":
+                    result["value"] = "undefined"
+                    result["done"] = True
+                    return False
+        except Exception as e:
+            print(f"Error handling key press: {e}")
+
+    print("\n" + "=" * 50)
+    print("Was this episode successful?")
+    print("  [Y] Yes (success)")
+    print("  [N] No (failure)")
+    print("  [U] Undefined (unknown)")
+    print("=" * 50)
+
+    listener = keyboard.Listener(on_press=on_press)
+    listener.start()
+
+    # Wait for user input or stop_recording event
+    while not result["done"]:
+        if events.get("stop_recording", False):
+            listener.stop()
+            return None
+        import time
+
+        time.sleep(0.05)
+
+    listener.stop()
+    print(f"Episode marked as: {result['value']}")
+    return result["value"]
+
+
 def sanity_check_dataset_name(repo_id, policy_cfg):
     """
     Validates the dataset repository name against the presence of a policy configuration.

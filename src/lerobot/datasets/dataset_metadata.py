@@ -466,6 +466,7 @@ class LeRobotDatasetMetadata:
         episode_tasks: list[str],
         episode_stats: dict[str, dict],
         episode_metadata: dict,
+        success: str | None = None,
     ) -> None:
         """Persist episode metadata, update dataset info, and aggregate stats.
 
@@ -480,11 +481,13 @@ class LeRobotDatasetMetadata:
             episode_stats: Per-feature statistics for this episode.
             episode_metadata: Additional metadata (chunk/file indices, frame
                 ranges, video timestamps, etc.).
+            success: Episode success status ('success', 'failure', 'undefined', or None).
         """
         episode_dict = {
             "episode_index": episode_index,
             "tasks": episode_tasks,
             "length": episode_length,
+            "success": success,
         }
         episode_dict.update(episode_metadata)
         episode_dict.update(flatten_dict({"stats": episode_stats}))

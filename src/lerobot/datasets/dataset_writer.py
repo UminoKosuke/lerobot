@@ -217,8 +217,15 @@ class DatasetWriter:
         self,
         episode_data: dict | None = None,
         parallel_encoding: bool = True,
+        success: str | None = None,
     ) -> None:
-        """Save the current episode in self.episode_buffer to disk."""
+        """Save the current episode in self.episode_buffer to disk.
+
+        Args:
+            episode_data: Optional pre-built episode dict. If None, uses the internal episode buffer.
+            parallel_encoding: If True and multiple cameras exist, encode videos in parallel.
+            success: Episode success status ('success', 'failure', 'undefined', or None).
+        """
         episode_buffer = episode_data if episode_data is not None else self.episode_buffer
 
         validate_episode_buffer(episode_buffer, self._meta.total_episodes, self._meta.features)
@@ -310,7 +317,7 @@ class DatasetWriter:
                     ep_metadata.update(self._save_episode_video(video_key, episode_index))
 
         # `meta.save_episode` need to be executed after encoding the videos
-        self._meta.save_episode(episode_index, episode_length, episode_tasks, ep_stats, ep_metadata)
+        self._meta.save_episode(episode_index, episode_length, episode_tasks, ep_stats, ep_metadata, success)
 
         if has_video_keys and use_batched_encoding:
             self._episodes_since_last_encoding += 1

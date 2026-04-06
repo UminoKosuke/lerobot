@@ -136,6 +136,7 @@ from lerobot.teleoperators import (  # noqa: F401
 from lerobot.teleoperators.keyboard.teleop_keyboard import KeyboardTeleop
 from lerobot.utils.constants import ACTION, OBS_STR
 from lerobot.utils.control_utils import (
+    ask_episode_success,
     init_keyboard_listener,
     is_headless,
     predict_action,
@@ -633,7 +634,25 @@ def record(cfg: RecordConfig) -> LeRobotDataset:
                     dataset.clear_episode_buffer()
                     continue
 
-                dataset.save_episode()
+                # Ask user to confirm if the episode was successful
+                log_say("Was this episode successful?", cfg.play_sounds)
+                episode_result = ask_episode_success(events)
+
+                if episode_result is None and events["stop_recording"]:
+                    # User pressed Escape during confirmation, stop recording
+                    break
+
+                # Log the episode result and save (success, failure, or undefined all get saved)
+                if episode_result == "success":
+                    log_say("Episode marked as success. Saving.", cfg.play_sounds)
+                elif episode_result == "failure":
+                    log_say("Episode marked as failure. Saving.", cfg.play_sounds)
+                elif episode_result == "undefined":
+                    log_say("Episode marked as undefined. Saving.", cfg.play_sounds)
+                else:
+                    log_say("Episode saving.", cfg.play_sounds)
+
+                dataset.save_episode(success=episode_result)
                 recorded_episodes += 1
     finally:
         log_say("Stop recording", cfg.play_sounds, blocking=True)
